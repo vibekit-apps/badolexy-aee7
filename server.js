@@ -12,6 +12,13 @@ const auth = require('./lib/auth');
 const items = require('./lib/items');
 const profile = require('./lib/profile');
 const PRIVATE = { 'Cache-Control': 'private, no-store' };
+const crypto = require('crypto');
+const failures = new Map();
+function customer(req) { const u = auth.userFor(req); if (!u) throw Object.assign(new Error('Please sign in first'), { status: 401 }); return u; }
+function rate(req, key, limit = 12) { const ip = req.socket.remoteAddress || 'unknown'; const k = key + ':' + ip; const now = Date.now(); let r = failures.get(k); if (!r || r.until < now) r = { count: 0, until: now + 15 * 60 * 1000 }; if (++r.count > limit) throw Object.assign(new Error('Too many attempts. Please try again later.'), { status: 429 }); failures.set(k, r); }
+function clean(s, max) { return String(s || '').trim().slice(0, max); }
+function audit(action, detail) { const rows = store.read('audit'); rows.push({ id: crypto.randomUUID(), action, detail: clean(detail, 200), at: new Date().toISOString() }); store.write('audit', rows.slice(-2000)); }
+function ticketView(t) { return { id: t.id, category: t.category, subject: t.subject, message: t.message, photo: t.photo || null, status: t.status, createdAt: t.createdAt, replies: t.replies || [] }; }
 // mobile-only: end
 
 const PORT = process.env.PORT || 3000;
@@ -75,18 +82,27 @@ const routes = {
   // The example list (lib/items.js). Nobody but a signed-in user (their own rows)
   // or the owner (theirs) can read or write it: replace it with the app's data,
   // keep that rule. The answers depend on who asks, so nothing may cache them.
-  'GET /api/items': (req, res) => json(res, items.list(req), 200, PRIVATE),
-  'POST /api/items': async (req, res) => json(res, items.add(req, await readBody(req)), 201, PRIVATE),
-  'DELETE /api/items': (req, res) => json(res, items.remove(req, new URL(req.url, 'http://x').searchParams.get('id') || ''), 200, PRIVATE),
+  // The starter's example list is not part of this app.
 
   // Accounts for the app's own users (lib/auth.js), optional: the page keeps the
   // returned token and sends it as Authorization: Bearer (api() in public/app.js).
   'POST /api/auth/signup': async (req, res) => {
-    try { json(res, auth.signup(await readBody(req)), 201, PRIVATE); } catch (e) { json(res, { error: e.message }, e.status || 400); }
+    rate(req, 'signup'); const b = await readBody(req); const hash = crypto.createHash('sha256').update(String(b.invite || '')).digest('hex');
+    const invites = store.read('invites', [], { strict: true }); const invitation = invites.find(i => i.hash === hash && !i.usedAt && i.expiresAt > Date.now() && i.email === String(b.email || '').trim().toLowerCase());
+    if (!invitation) return json(res, { error: 'A valid invitation for this email is required.' }, 403, PRIVATE);
+    try { const result = auth.signup(b); invitation.usedAt = Date.now(); store.write('invites', invites); json(res, result, 201, PRIVATE); } catch (e) { json(res, { error: e.message }, e.status || 400, PRIVATE); }
   },
   'POST /api/auth/login': async (req, res) => {
-    try { json(res, auth.login(await readBody(req)), 200, PRIVATE); } catch (e) { json(res, { error: e.message }, e.status || 401); }
+    rate(req, 'login'); try { json(res, auth.login(await readBody(req)), 200, PRIVATE); } catch (e) { json(res, { error: e.message }, e.status || 401, PRIVATE); }
   },
+  'GET /api/tickets': (req, res) => { const u = customer(req); json(res, store.read('tickets', [], { strict: true }).filter(t => t.userId === u.id).map(ticketView).reverse(), 200, PRIVATE); },
+  'POST /api/tickets': async (req, res) => { const u = customer(req); rate(req, 'ticket', 30); const b = await readBody(req); const subject = clean(b.subject, 120), message = clean(b.message, 4000), category = clean(b.category, 40); if (!subject || !message || !['Numbers','SMS','Billing','Account','Abuse report','Other'].includes(category)) return json(res, { error: 'Please complete all ticket fields.' }, 400, PRIVATE); const photo = b.photo || null; if (photo && (typeof photo !== 'string' || photo.length > 1400000 || !/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(photo))) return json(res, { error: 'Please choose a smaller supported image.' }, 400, PRIVATE); const t = { id: crypto.randomUUID(), userId: u.id, email: u.email, category, subject, message, photo, status: 'Open', createdAt: new Date().toISOString(), replies: [] }; const rows = store.read('tickets', [], { strict: true }); rows.push(t); store.write('tickets', rows); json(res, ticketView(t), 201, PRIVATE); },
+  'POST /api/tickets/reply': async (req, res) => { const u = customer(req); const b = await readBody(req); const rows = store.read('tickets', [], { strict: true }); const t = rows.find(x => x.id === b.id && x.userId === u.id); const text = clean(b.text, 4000); if (!t || !text) return json(res, { error: 'Ticket or reply not found.' }, 400, PRIVATE); if (t.status === 'Closed') return json(res, { error: 'This ticket is closed.' }, 400, PRIVATE); t.replies.push({ by: 'Customer', text, at: new Date().toISOString() }); t.status = 'Open'; store.write('tickets', rows); json(res, ticketView(t), 200, PRIVATE); },
+  'GET /api/owner/tickets': ownerOnly((req, res) => json(res, store.read('tickets', [], { strict: true }).map(t => ({ ...ticketView(t), email: t.email })).reverse(), 200, PRIVATE)),
+  'POST /api/owner/tickets': ownerOnly(async (req, res) => { const b = await readBody(req); const rows = store.read('tickets', [], { strict: true }); const t = rows.find(x => x.id === b.id); if (!t) return json(res, { error: 'Ticket not found.' }, 404, PRIVATE); const status = clean(b.status, 40); if (!['Open','In Progress','Waiting for Customer','Resolved','Closed'].includes(status)) return json(res, { error: 'Invalid status.' }, 400, PRIVATE); const text = clean(b.text, 4000); if (text) t.replies.push({ by: 'Support', text, at: new Date().toISOString() }); t.status = status; store.write('tickets', rows); audit('ticket updated', t.id); json(res, { ...ticketView(t), email: t.email }, 200, PRIVATE); }),
+  'POST /api/owner/invite': ownerOnly(async (req, res) => { const b = await readBody(req); const email = clean(b.email, 254).toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(res, { error: 'Enter a valid email address.' }, 400, PRIVATE); const code = crypto.randomBytes(32).toString('hex'); const rows = store.read('invites', [], { strict: true }); rows.push({ hash: crypto.createHash('sha256').update(code).digest('hex'), email, expiresAt: Date.now() + 7 * 864e5 }); store.write('invites', rows); audit('invitation created', email); json(res, { code }, 201, PRIVATE); }),
+  'GET /api/owner/audit': ownerOnly((req, res) => json(res, store.read('audit', [], { strict: true }).slice(-100).reverse(), 200, PRIVATE)),
+  'GET /api/availability': (req, res) => json(res, { provider: 'pending approval and integration', inventory: [], payments: 'No approved pricing or checkout is available.' }, 200, PRIVATE),
   'POST /api/auth/logout': (req, res) => { auth.logout(req); json(res, { ok: true }, 200, PRIVATE); },
   'GET /api/auth/me': (req, res) => {
     const user = auth.userFor(req);
@@ -102,13 +118,9 @@ const routes = {
   'GET /api/owner/accounts': ownerOnly((req, res) => json(res, auth.accounts(), 200, PRIVATE)),
   'POST /api/owner/accounts/block': ownerOnly(async (req, res) => {
     const { id, blocked } = (await readBody(req)) || {};
-    json(res, auth.setBlocked(String(id || ''), blocked === true), 200, PRIVATE);
+    const result = auth.setBlocked(String(id || ''), blocked === true); audit(blocked ? 'account suspended' : 'account reinstated', String(id || '')); json(res, result, 200, PRIVATE);
   }),
-  'GET /api/owner/items': ownerOnly((req, res) => json(res, items.recent(), 200, PRIVATE)),
-  'POST /api/owner/items/hide': ownerOnly(async (req, res) => {
-    const { id, hidden } = (await readBody(req)) || {};
-    json(res, items.setHidden(String(id || ''), hidden === true), 200, PRIVATE);
-  }),
+  // No public posts or shared message feed.
   // mobile-only: end
 };
 
