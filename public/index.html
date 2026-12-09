@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/.vibekit/pwa/app-icon">
+<!-- viewport-fit=cover is what lets the layout reach under the notch and the
+     home indicator; styles.css then pads it back with env(safe-area-inset-*).
+     The platform only injects a viewport when a page has none, so this one
+     stands and must keep viewport-fit=cover. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Your app</title>
+<link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+
+<!-- DO NOT ADD A WEB APP MANIFEST OR APP ICONS HERE.
+     The platform injects the install metadata at the proxy from THIS app's
+     real name, with its own generated icon and colour. It backs off the
+     instant a page declares a manifest link of its own, so anything static
+     here would win that race and give every app the same placeholder
+     identity: every install named "Your app", every home screen icon
+     identical. Shipping nothing is what gets the user their own name.
+     Careful: the detector greps this HTML for a manifest link, so even a
+     commented-out or example one silently disables it. Do not write one.
+     (Running locally there is no install metadata. That is expected; it
+     appears once the app is served on its VibeKit address.) -->
+</head>
+<body>
+
+<header class="appbar">
+  <div>
+    <p class="eyebrow" id="today">Today</p>
+    <h1 id="app-name">Your app</h1>
+  </div>
+</header>
+
+<main>
+  <!-- Working example from the starter: a saved list (items.js, /api/items) and the
+       sign-in it needs (auth.js). Replace it with the real app. -->
+  <!-- One <section class="screen"> per tab. app.js just toggles .active. -->
+  <section class="screen active" id="screen-home">
+    <div class="card" id="install-card" hidden>
+      <h2>Add it to your home screen</h2>
+      <p id="install-copy">Install it and it opens full screen with its own icon, like any other app.</p>
+      <button class="btn" id="install-btn" hidden>Install</button>
+    </div>
+    <div class="hero">
+      <p class="eyebrow">On your list</p>
+      <div class="hero-num" id="items-count">3</div>
+      <p id="items-note">Sample items, to show how a full list looks.</p>
+    </div>
+    <div class="section-head">
+      <h2>Your list</h2>
+      <span class="badge" id="items-badge">Sample</span>
+    </div>
+    <div id="items-state"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+    <div class="list" id="items" hidden></div>
+    <!-- Shown while signed out, in place of a blank wall: sample rows and the way in. -->
+    <div id="items-sample" hidden>
+      <div class="list">
+        <div class="row"><span class="tile">M</span><div class="row-main"><div class="row-title">Morning run by the river</div><div class="row-sub">Sample · Today</div></div></div>
+        <div class="row" style="--i:1"><span class="tile">B</span><div class="row-main"><div class="row-title">Book the table for Friday</div><div class="row-sub">Sample · Tomorrow</div></div></div>
+        <div class="row" style="--i:2"><span class="tile">C</span><div class="row-main"><div class="row-title">Call the studio back</div><div class="row-sub">Sample · This week</div></div></div>
+      </div>
+      <div class="card">
+        <h2>Keep your own list</h2>
+        <p>Sign in and what you add is saved to your account.</p>
+        <button class="btn" type="button" data-go="you">Sign in</button>
+      </div>
+    </div>
+    <!-- Export and Import CSV run in the page over /api/items (items.js): no server route. -->
+    <div class="list-actions" id="items-csv" hidden>
+      <button class="btn secondary" type="button" id="csv-export">Export CSV</button>
+      <button class="btn secondary" type="button" id="csv-import">Import CSV</button>
+      <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-add">
+    <div class="section-head"><h2>Add to your list</h2></div>
+    <form class="card" id="item-form" novalidate>
+      <div class="field" id="item-field">
+        <label for="item-text">New item</label>
+        <input id="item-text" name="text" maxlength="200" autocomplete="off" placeholder="What needs doing?" required>
+        <span class="hint" id="item-hint">Up to 200 characters.</span>
+      </div>
+      <button class="btn block" type="submit" id="item-add">Add</button>
+    </form>
+  </section>
+
+  <!-- Optional: sign-in for the app's own users. Delete this section, the You tab
+       if it holds nothing else, and <script src="/auth.js"> when the app has no accounts. -->
+  <section class="screen" id="screen-you">
+    <div class="card" id="account">
+      <div class="loading">Loading…</div>
+    </div>
+    <!-- The signed-in user's profile (profile.js, /api/profile). Hidden when signed out. -->
+    <form class="card" id="profile" novalidate hidden></form>
+    <!-- The owner's Manage card (manage.js): block an account, hide a post. Shown only to the owner. -->
+    <div class="card" id="manage" hidden></div>
+    <footer>Built with <a href="https://vibekit.bot">VibeKit</a></footer>
+  </section>
+</main>
+
+<!-- Bottom tab bar: thumb-reachable, which is where phone navigation belongs. -->
+<nav class="tabbar" role="tablist">
+  <button class="tab active" role="tab" data-screen="home" aria-selected="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>Home</span>
+  </button>
+  <button class="tab" role="tab" data-screen="add" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+    <span>Add</span>
+  </button>
+  <button class="tab" role="tab" data-screen="you" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span>You</span>
+  </button>
+</nav>
+
+<script src="/app.js"></script>
+<script src="/items.js"></script>
+<script src="/auth.js"></script>
+<script src="/shrink-photo.js"></script>
+<script src="/profile.js"></script>
+<script src="/manage.js"></script>
+<script src="/vk-features.js"></script>
+</body>
+</html>

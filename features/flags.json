@@ -1,0 +1,10 @@
+{
+  "analytics": { "on": false, "about": "Visit counts and a chart for the owner" },
+  "comments": { "on": false, "about": "Signed-in people comment on anything" },
+  "favorites": { "on": false, "about": "A heart to save any item, per person" },
+  "coins": { "on": false, "about": "In-app coins: a daily gift and a shop" },
+  "live-data": { "on": false, "about": "Reads outside APIs through the server" },
+  "sound": { "on": false, "about": "Short sounds for taps and results" },
+  "ai": { "on": false, "about": "An AI helper: chat, or read a photo" },
+  "team": { "on": false, "about": "Roles, member list and approval for the owner" }
+}

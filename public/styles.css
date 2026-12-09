@@ -1,0 +1,238 @@
+/* Design system. Edit these tokens and the whole app follows: change --accent
+   once, never hex codes in the markup. The font is Manrope, served from /fonts. */
+@font-face { font-family: Manrope; src: url(/fonts/manrope-latin.woff2) format('woff2'); font-weight: 200 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: Manrope; src: url(/fonts/manrope-latin-ext.woff2) format('woff2'); font-weight: 200 800; font-display: swap; unicode-range: U+0100-024F, U+1E00-1EFF; }
+:root {
+  --bg: #0b0b0d;
+  --fg: #f6f5f2;
+  --mute: #9d9ca6;
+  --card: #151518;
+  --raise: #1f1f24; /* on a card: inputs, quiet buttons, skeletons */
+  --border: #29292f;
+  --accent: #ff7a59;
+  --accent-2: #ffbd6b;
+  --grad: linear-gradient(135deg, var(--accent), var(--accent-2));
+  --info: #7aa7ff;
+  --danger: #ff6b6b;
+  --ok: #3ecf8e;
+  --on-accent: #190d08; /* text and icons on --accent and --grad */
+  --radius: 18px;
+  --font: Manrope, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Type scale. */
+  --text-xs: .75rem; --text-sm: .875rem; --text-lg: 1.25rem; --text-xl: 1.625rem; --text-2xl: 3rem;
+  --gutter: max(1.25rem, calc(50vw - 20rem)); /* side padding; centres the column when wide */
+  /* Tab bar height: pads the scroll area so the last row clears it. */
+  --tabbar: calc(64px + env(safe-area-inset-bottom));
+  color-scheme: dark;
+}
+
+/* A light look: set <html data-theme="light"> (or "dark" back) and change these
+   alongside :root. Every colour below is a token. */
+[data-theme=light] {
+  --bg: #f6f5f1;
+  --fg: #17171a;
+  --mute: #62616b;
+  --card: #ffffff;
+  --raise: #f0eee9;
+  --border: #e2e0d9;
+  --accent: #c2410c;
+  --accent-2: #b45309;
+  --info: #2f5fd0;
+  --danger: #c62828;
+  --ok: #15803d;
+  --on-accent: #ffffff;
+  color-scheme: light;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+h1, h2, h3 { text-wrap: balance; } /* even heading lines */
+p, li { text-wrap: pretty; } /* no one-word last lines */
+body {
+  min-height: 100vh;
+  min-height: 100dvh; /* dvh survives the URL bar collapsing */
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  /* No pull-to-refresh bounce (a PWA giveaway). */
+  overscroll-behavior-y: none;
+}
+
+/* Right-to-left: set <html lang="ar" dir="rtl"> and this file flips by itself
+   (logical properties: margin-inline, inset-inline, text-align: start). Only the
+   safe-area padding on the bars is physical: a notch is on a physical side. */
+
+/* App bar */
+.appbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: .75rem;
+  padding: calc(env(safe-area-inset-top) + .875rem) calc(var(--gutter) + env(safe-area-inset-right)) .75rem calc(var(--gutter) + env(safe-area-inset-left));
+  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.appbar > div { flex: 1; min-width: 0; }
+.appbar h1 { font-size: var(--text-xl); font-weight: 800; letter-spacing: -.03em; line-height: 1.2; word-break: break-word; }
+.eyebrow { font-size: var(--text-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+
+/* Screens */
+main { padding: .5rem calc(var(--gutter) + env(safe-area-inset-right)) calc(var(--tabbar) + 1.5rem) calc(var(--gutter) + env(safe-area-inset-left)); }
+.screen { display: none; }
+.screen.active { display: block; animation: rise .22s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+.card { padding: 1.25rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-block-end: .875rem; }
+.card h2 { font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; margin-block-end: .25rem; }
+.card p { font-size: var(--text-sm); color: var(--mute); line-height: 1.55; text-wrap: balance; }
+
+/* hero: a screen's one loud card, on the gradient. */
+.hero { position: relative; overflow: hidden; padding: 1.375rem calc(1.25rem + 1px); margin-block-end: 1.5rem; background: var(--grad); color: var(--on-accent); border-radius: calc(var(--radius) + 6px); box-shadow: 0 12px 28px -18px var(--accent); }
+.hero::after { content: ""; position: absolute; inset-block-start: -45%; inset-inline-end: -14%; width: 62%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .34), transparent); pointer-events: none; }
+.hero .eyebrow, .hero p { color: inherit; opacity: .78; }
+.hero p { font-size: var(--text-sm); font-weight: 600; text-wrap: balance; }
+/* Light look: full-strength text, fainter glow (white at 4.5:1). */
+[data-theme=light] .hero .eyebrow, [data-theme=light] .hero p { opacity: 1; }
+[data-theme=light] .hero::after { opacity: .25; }
+.hero-num { font-size: var(--text-2xl); font-weight: 800; letter-spacing: -.04em; line-height: 1.15; }
+
+.section-head { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin-block-end: .5rem; }
+.section-head h2 { font-size: var(--text-lg); font-weight: 800; letter-spacing: -.02em; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; margin-block-start: .875rem; padding-inline: 1.375rem; background: var(--accent); color: var(--on-accent); border: 0; border-radius: 999px; font-size: .9375rem; font-weight: 700; font-family: inherit; cursor: pointer; transition: transform .12s ease-out, opacity .12s; -webkit-tap-highlight-color: transparent; }
+.btn:active, .icon-btn:active { transform: scale(.96); }
+
+.list { list-style: none; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-block-end: .875rem; }
+
+footer { margin-block-start: .5rem; text-align: center; font-size: var(--text-xs); color: var(--mute); }
+footer a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .25rem; margin-inline: -.25rem; color: var(--mute); }
+
+/* Bottom tab bar */
+.tabbar {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 20;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  /* On a wide screen the tabs sit under the column, not edge to edge. */
+  padding: 0 max(env(safe-area-inset-right), calc(50vw - 20rem)) env(safe-area-inset-bottom) max(env(safe-area-inset-left), calc(50vw - 20rem));
+  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-top: 1px solid var(--border);
+}
+.tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 64px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--mute); font-family: inherit; font-size: .6875rem; font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The icon's pill tints on the open tab. */
+.tab svg { width: 60px; height: 30px; padding: 4px 19px; border-radius: 999px; transition: background .18s; }
+.tab.active { color: var(--fg); }
+.tab.active svg { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+
+/* Forms and states
+   16px text stops iOS zooming the page on focus; 48px is a comfortable tap. */
+label { display: block; font-size: var(--text-sm); font-weight: 600; margin-block-end: .375rem; }
+.form-group { display: flex; flex-direction: column; margin-block-end: 1rem; }
+input, select, textarea { width: 100%; min-height: 48px; padding: .625rem .875rem; background: var(--raise); color: var(--fg); border: 1px solid var(--border); border-radius: 14px; font: inherit; font-size: 1rem; text-align: start; }
+textarea { min-height: 96px; resize: vertical; }
+input[type="checkbox"], input[type="radio"] { width: auto; min-height: 0; }
+input::placeholder, textarea::placeholder { color: var(--mute); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(input, select, textarea)[aria-invalid="true"], .field.invalid :is(input, select, textarea) { border-color: var(--danger); }
+[hidden] { display: none !important; }
+.btn:disabled, .btn[aria-busy="true"] { opacity: .55; cursor: not-allowed; }
+.loading { display: flex; align-items: center; gap: .625rem; color: var(--mute); font-size: var(--text-sm); }
+.loading::before { content: ""; width: 1rem; height: 1rem; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* skeleton: shimmers where content is about to be. */
+.skeleton { height: 60px; margin-block-end: .5rem; border-radius: var(--radius); background: linear-gradient(100deg, var(--card) 30%, var(--raise) 50%, var(--card) 70%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.error { padding: .75rem 1rem; background: color-mix(in srgb, var(--danger) 12%, var(--bg)); border: 1px solid var(--danger); border-radius: 14px; color: var(--fg); font-size: var(--text-sm); }
+.empty { padding: 2.25rem 1.25rem; text-align: center; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); color: var(--mute); font-size: .9375rem; }
+
+/* Components
+   On the tokens, RTL-safe. Use them as they are; change the tokens, not these.
+   Behaviour lives in app.js: api(), toast(), sheet(). */
+
+/* row: one list line, in a .list or card; --i (0, 1, 2…) staggers it in. */
+.row { display: flex; align-items: center; gap: .875rem; min-height: 64px; padding: .625rem 1.25rem; border-block-end: 1px solid var(--border); animation: rise .28s ease-out backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+.row:last-child { border-block-end: 0; }
+.card > .row { min-height: 0; padding-inline: 0; flex-wrap: wrap; }
+.row-main { flex: 1; min-width: 0; }
+.row-title { font-size: .9375rem; font-weight: 600; overflow-wrap: anywhere; }
+.row-sub { font-size: var(--text-xs); color: var(--mute); }
+.row .btn { margin: 0; min-height: 44px; padding-inline: 1rem; }
+.row + .field { margin-block-start: 1rem; }
+/* tile: a tinted square leading a row (letter, emoji, icon); --tint is its colour. */
+.tile { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 42px; height: 42px; border-radius: 13px; background: color-mix(in srgb, var(--tint, var(--accent)) 18%, transparent); color: var(--tint, var(--accent)); font-weight: 800; text-transform: uppercase; }
+.row:nth-child(4n+2) { --tint: var(--info); }
+.row:nth-child(4n+3) { --tint: var(--ok); }
+.row:nth-child(4n+4) { --tint: var(--accent-2); }
+/* Light look: the letter is darker than its pale tint. */
+[data-theme=light] .tile { color: color-mix(in srgb, var(--tint, var(--accent)) 80%, #000); }
+.list-actions { display: flex; gap: .75rem; margin-block-start: .875rem; }
+.list-actions .btn, .sheet-actions .btn { flex: 1; margin: 0; }
+.btn.secondary { background: var(--raise); color: var(--fg); border: 1px solid var(--border); }
+.btn.quiet { min-height: 44px; padding-inline: .875rem; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.btn.danger { background: var(--danger); color: var(--on-accent); }
+.btn.block { display: flex; width: 100%; }
+form + .row-sub { margin-block-start: .25rem; text-align: center; }
+/* icon-btn: a round one-icon button; give it an aria-label. */
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--raise); color: var(--mute); font: inherit; font-size: 1.25rem; cursor: pointer; transition: transform .12s ease-out; -webkit-tap-highlight-color: transparent; }
+.icon-btn svg { width: 20px; height: 20px; }
+.row .icon-btn { background: none; }
+
+/* field: label, control, hint under it; .invalid turns the hint red. */
+.field { display: flex; flex-direction: column; gap: .375rem; margin-block-end: 1rem; }
+.field label { margin: 0; }
+.field .hint { font-size: var(--text-xs); color: var(--mute); }
+.field.invalid .hint { color: var(--danger); }
+
+/* sheet: a panel sliding up over the page (sheet() in app.js). */
+.sheet-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .55); animation: fade .18s ease-out; }
+.sheet { position: fixed; inset-inline: 0; bottom: 0; z-index: 41; max-height: 85vh; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain; padding: .75rem calc(1.25rem + env(safe-area-inset-right)) calc(1.25rem + env(safe-area-inset-bottom)) calc(1.25rem + env(safe-area-inset-left)); background: var(--card); color: var(--fg); border-block-start: 1px solid var(--border); border-radius: calc(var(--radius) + 8px) calc(var(--radius) + 8px) 0 0; animation: slide .26s cubic-bezier(.2, .8, .2, 1); }
+.sheet::before { content: ""; display: block; width: 38px; height: 4px; margin: 0 auto 1rem; border-radius: 4px; background: var(--border); }
+.sheet h2 { font-size: var(--text-lg); font-weight: 800; letter-spacing: -.02em; margin-block-end: .375rem; }
+.sheet p { color: var(--mute); font-size: .9375rem; }
+.sheet-actions { display: flex; gap: .75rem; margin-block-start: 1.25rem; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes slide { from { transform: translateY(100%); } }
+
+/* segmented: pick one of a few (tablist semantics, aria-selected). */
+.segmented { display: flex; gap: 2px; padding: 4px; margin-block-end: 1rem; background: var(--raise); border-radius: 999px; }
+.segmented button { flex: 1 1 auto; white-space: nowrap; min-height: 44px; padding-inline: .75rem; border: 0; border-radius: 999px; background: none; color: var(--mute); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.segmented button[aria-selected="true"] { background: var(--fg); color: var(--bg); }
+
+/* toast: a short note over the tab bar (toast() in app.js). */
+.toast { position: fixed; inset-inline: 0; inset-block-end: calc(var(--tabbar) + .75rem); z-index: 50; width: fit-content; max-width: calc(100% - 2.5rem); margin-inline: auto; padding: .625rem 1.125rem; background: var(--fg); color: var(--bg); border-radius: 999px; font-size: var(--text-sm); font-weight: 600; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); animation: rise .2s ease-out; }
+.toast.error { background: var(--danger); color: var(--on-accent); }
+
+/* empty state: gradient mark, heading (<strong>), a line, an action. */
+.empty::before { content: ""; display: block; width: 52px; height: 52px; margin: 0 auto 1rem; border-radius: 17px; background: var(--grad); box-shadow: 0 10px 24px -10px var(--accent); }
+.empty strong { display: block; margin-block-end: .25rem; color: var(--fg); font-size: 1.0625rem; font-weight: 700; }
+.empty .btn { display: flex; width: fit-content; margin: 1rem auto 0; }
+
+/* badge: a small status pill. */
+.badge { display: inline-flex; align-items: center; padding: .125rem .5rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--mute); font-size: .6875rem; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.badge.ok { color: var(--ok); border-color: var(--ok); }
+.badge.accent { color: var(--accent); border-color: var(--accent); }
+.badge.danger { color: var(--danger); border-color: var(--danger); }
+
+/* avatar: a round picture or initials. */
+.avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 42px; height: 42px; overflow: hidden; border-radius: 50%; background: var(--grad); color: var(--on-accent); font-size: .9375rem; font-weight: 800; text-transform: uppercase; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar.large { width: 76px; height: 76px; font-size: 1.625rem; }
+
+.link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; }
+
+/* Tablet and up: small text steps up a size. */
+@media (min-width: 768px) {
+  .row-sub, .tab, .badge { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen.active, .row, .toast, .sheet, .sheet-backdrop, .skeleton { animation: none; }
+  .btn, .icon-btn { transition: none; }
+  .loading::before { animation-duration: 2.4s; }
+}
