@@ -87,10 +87,8 @@ const routes = {
   // Accounts for the app's own users (lib/auth.js), optional: the page keeps the
   // returned token and sends it as Authorization: Bearer (api() in public/app.js).
   'POST /api/auth/signup': async (req, res) => {
-    rate(req, 'signup'); const b = await readBody(req); const hash = crypto.createHash('sha256').update(String(b.invite || '')).digest('hex');
-    const invites = store.read('invites', [], { strict: true }); const invitation = invites.find(i => i.hash === hash && !i.usedAt && i.expiresAt > Date.now() && i.email === String(b.email || '').trim().toLowerCase());
-    if (!invitation) return json(res, { error: 'A valid invitation for this email is required.' }, 403, PRIVATE);
-    try { const result = auth.signup(b); invitation.usedAt = Date.now(); store.write('invites', invites); json(res, result, 201, PRIVATE); } catch (e) { json(res, { error: e.message }, e.status || 400, PRIVATE); }
+    rate(req, 'signup'); const b = await readBody(req);
+    try { json(res, auth.signup(b), 201, PRIVATE); } catch (e) { json(res, { error: e.message }, e.status || 400, PRIVATE); }
   },
   'POST /api/auth/login': async (req, res) => {
     rate(req, 'login'); try { json(res, auth.login(await readBody(req)), 200, PRIVATE); } catch (e) { json(res, { error: e.message }, e.status || 401, PRIVATE); }
@@ -100,7 +98,6 @@ const routes = {
   'POST /api/tickets/reply': async (req, res) => { const u = customer(req); const b = await readBody(req); const rows = store.read('tickets', [], { strict: true }); const t = rows.find(x => x.id === b.id && x.userId === u.id); const text = clean(b.text, 4000); if (!t || !text) return json(res, { error: 'Ticket or reply not found.' }, 400, PRIVATE); if (t.status === 'Closed') return json(res, { error: 'This ticket is closed.' }, 400, PRIVATE); t.replies.push({ by: 'Customer', text, at: new Date().toISOString() }); t.status = 'Open'; store.write('tickets', rows); json(res, ticketView(t), 200, PRIVATE); },
   'GET /api/owner/tickets': ownerOnly((req, res) => json(res, store.read('tickets', [], { strict: true }).map(t => ({ ...ticketView(t), email: t.email })).reverse(), 200, PRIVATE)),
   'POST /api/owner/tickets': ownerOnly(async (req, res) => { const b = await readBody(req); const rows = store.read('tickets', [], { strict: true }); const t = rows.find(x => x.id === b.id); if (!t) return json(res, { error: 'Ticket not found.' }, 404, PRIVATE); const status = clean(b.status, 40); if (!['Open','In Progress','Waiting for Customer','Resolved','Closed'].includes(status)) return json(res, { error: 'Invalid status.' }, 400, PRIVATE); const text = clean(b.text, 4000); if (text) t.replies.push({ by: 'Support', text, at: new Date().toISOString() }); t.status = status; store.write('tickets', rows); audit('ticket updated', t.id); json(res, { ...ticketView(t), email: t.email }, 200, PRIVATE); }),
-  'POST /api/owner/invite': ownerOnly(async (req, res) => { const b = await readBody(req); const email = clean(b.email, 254).toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(res, { error: 'Enter a valid email address.' }, 400, PRIVATE); const code = crypto.randomBytes(32).toString('hex'); const rows = store.read('invites', [], { strict: true }); rows.push({ hash: crypto.createHash('sha256').update(code).digest('hex'), email, expiresAt: Date.now() + 7 * 864e5 }); store.write('invites', rows); audit('invitation created', email); json(res, { code }, 201, PRIVATE); }),
   'GET /api/owner/audit': ownerOnly((req, res) => json(res, store.read('audit', [], { strict: true }).slice(-100).reverse(), 200, PRIVATE)),
   'GET /api/availability': (req, res) => json(res, { provider: 'pending approval and integration', inventory: [], payments: 'No approved pricing or checkout is available.' }, 200, PRIVATE),
   'POST /api/auth/logout': (req, res) => { auth.logout(req); json(res, { ok: true }, 200, PRIVATE); },
